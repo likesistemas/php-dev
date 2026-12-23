@@ -6,12 +6,29 @@ ENV DB_MIGRATE=true
 ENV DB_SEED=true
 ENV COMPOSER_INSTALL_PARAMS=
 RUN install-composer
-RUN install-xdebug
+RUN if command -v pecl >/dev/null 2>&1; then \
+        if php -r 'exit(PHP_VERSION_ID < 80000 && PHP_VERSION_ID >= 70400 ? 0 : 1);' && [ "${XDEBUG_PACKAGE:-xdebug}" = "xdebug" ]; then \
+            XDEBUG_PACKAGE=xdebug-2.9.0 install-xdebug; \
+        else \
+            install-xdebug; \
+        fi; \
+    else \
+        install-xdebug || XDEBUG_URL="https://github.com/xdebug/xdebug/archive/61a5212380bbd6f4f173ac4b869ba43fc8f5168f.tar.gz" install-xdebug; \
+    fi
 
 RUN echo "memory_limit=-1" > $PHP_GLOBAL_CONFIG_PATH/99_memory-limit.ini
 
 # Install pcov
-RUN pecl install pcov
+RUN if command -v install-pecl-ext >/dev/null 2>&1; then \
+        if command -v pecl >/dev/null 2>&1; then \
+            install-pecl-ext pcov; \
+        else \
+            install-pecl-ext pcov "" "https://github.com/krakjoe/pcov/archive/3795c08561d69ca7f55f693492de59a65a6a182d.tar.gz" \
+            && docker-php-ext-enable pcov; \
+        fi; \
+    else \
+        pecl install pcov; \
+    fi
 
 # Install Oh My Zsh
 RUN apt-get update && apt-get install -y procps vim wget
