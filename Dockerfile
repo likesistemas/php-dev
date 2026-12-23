@@ -7,7 +7,11 @@ ENV DB_SEED=true
 ENV COMPOSER_INSTALL_PARAMS=
 RUN install-composer
 RUN if command -v pecl >/dev/null 2>&1; then \
-        install-xdebug; \
+        if php -r 'exit(PHP_VERSION_ID < 80000 && PHP_VERSION_ID >= 70400 ? 0 : 1);' && [ "${XDEBUG_PACKAGE:-xdebug}" = "xdebug" ]; then \
+            XDEBUG_PACKAGE=xdebug-2.9.0 install-xdebug; \
+        else \
+            install-xdebug; \
+        fi; \
     else \
         install-xdebug || XDEBUG_URL="https://github.com/xdebug/xdebug/archive/61a5212380bbd6f4f173ac4b869ba43fc8f5168f.tar.gz" install-xdebug; \
     fi
